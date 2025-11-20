@@ -1,0 +1,247 @@
+
+<div class="min-h-screen bg-gray-50 text-slate-800 font-sans pb-20">
+  <!-- Header -->
+  <header class="bg-[#003057] text-white shadow-md border-b border-yellow-500">
+    <div class="container mx-auto px-4 py-6">
+      <div class="flex justify-between items-start">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">EQUITY RESEARCH</h1>
+          <p class="text-blue-200 text-sm mt-1">Financial Institutions Group (FIG) • Internal Use Only</p>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-bold tracking-widest">{{ market()?.ticker }}</div>
+          <div class="text-sm text-blue-200">Bank Mandiri (Persero) Tbk</div>
+          <div class="text-xs text-gray-400 mt-1">{{ market()?.sharesOutstanding | number:'1.0-0' }} Shares</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-4 py-8 space-y-8">
+    
+    <!-- Executive Summary / Recommendation -->
+    @if (valuation(); as val) {
+      <section class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Main Recommendation Card -->
+        <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-2" [class.bg-green-500]="val.recommendation === 'BUY'" [class.bg-yellow-500]="val.recommendation === 'HOLD'" [class.bg-red-500]="val.recommendation === 'SELL'"></div>
+          <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Recommendation</h3>
+          <div class="text-5xl font-black tracking-tighter mb-2" 
+               [class.text-green-600]="val.recommendation === 'BUY'"
+               [class.text-yellow-600]="val.recommendation === 'HOLD'"
+               [class.text-red-600]="val.recommendation === 'SELL'">
+            {{ val.recommendation }}
+          </div>
+          <p class="text-sm text-gray-500">Target Price</p>
+          <div class="text-2xl font-bold text-gray-900">IDR {{ val.fairValue | number:'1.0-0' }}</div>
+          <div class="mt-4 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+            Upside: {{ ((val.fairValue - (market()?.currentPrice || 0)) / (market()?.currentPrice || 1)) | percent:'1.1-1' }}
+          </div>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <app-kpi-card 
+            title="Current Price" 
+            [value]="'IDR ' + (market()?.currentPrice | number)" 
+            description="Last Closing Price" />
+          
+          <app-kpi-card 
+            title="Cost of Equity (Ke)" 
+            [value]="(val.ke | percent:'1.2-2')" 
+            subValue="CAPM Model"
+            description="Rf: 6.8% | Beta: 1.12 | ERP: 5.5%" />
+
+          <app-kpi-card 
+            title="Fair Value (Excess Return)" 
+            [value]="'IDR ' + (val.impliedSharePriceER | number:'1.0-0')" 
+            [subValue]="(val.upsideER | percent:'1.1-1') + ' Upside'"
+            description="Fundamental DCF Method" />
+        </div>
+      </section>
+
+      <!-- Diagnostics Section -->
+      <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+          <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 00-1-1H3zm6 9a1 1 0 100-2 1 1 0 000 2zM4 13H3v1h1v-1zm2 2H5v1h1v-1zm-1 1H4v1h1v-1zm2 0H6v1h1v-1z" clip-rule="evenodd" />
+            </svg>
+            Diagnostic: Key Financial Ratios (2020 - TTM)
+          </h2>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3">
+          <!-- Table -->
+          <div class="lg:col-span-2 overflow-x-auto custom-scrollbar p-6">
+            <table class="w-full text-sm text-left text-gray-600">
+              <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b">
+                <tr>
+                  <th class="px-4 py-3">Metric</th>
+                  @for (d of diagnostics(); track d.year) {
+                    <th class="px-4 py-3 text-right">{{ d.year }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b hover:bg-gray-50">
+                  <td class="px-4 py-3 font-medium text-gray-900">ROE (Return on Equity)</td>
+                  @for (d of diagnostics(); track d.year) {
+                    <td class="px-4 py-3 text-right font-mono" [class.text-green-600]="d.roe > 0.15">{{ d.roe | percent:'1.1-2' }}</td>
+                  }
+                </tr>
+                <tr class="border-b hover:bg-gray-50">
+                  <td class="px-4 py-3 font-medium text-gray-900">NIM (Proxy)</td>
+                  @for (d of diagnostics(); track d.year) {
+                    <td class="px-4 py-3 text-right font-mono">{{ d.nim | percent:'1.1-2' }}</td>
+                  }
+                </tr>
+                <tr class="border-b hover:bg-gray-50">
+                  <td class="px-4 py-3 font-medium text-gray-900">Cost of Credit</td>
+                  @for (d of diagnostics(); track d.year) {
+                    <td class="px-4 py-3 text-right font-mono" [class.text-red-500]="d.coc > 0.025">{{ d.coc | percent:'1.1-2' }}</td>
+                  }
+                </tr>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-3 font-medium text-gray-900">CIR (Efficiency)</td>
+                  @for (d of diagnostics(); track d.year) {
+                    <td class="px-4 py-3 text-right font-mono">{{ d.cir | percent:'1.0-1' }}</td>
+                  }
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Chart -->
+          <div class="p-6 border-l border-gray-100 bg-gray-50">
+            <h3 class="text-xs font-bold text-gray-500 uppercase mb-4">ROE Trend Analysis</h3>
+            <div #trendChart class="w-full"></div>
+            <p class="text-xs text-gray-400 mt-2 italic">
+              *Note: ROE shows sharp recovery post-2020 pandemic impact, stabilizing near 20% in TTM.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Valuation Details Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Excess Return Model -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div class="p-6 border-b border-gray-100 bg-blue-50/50">
+            <h2 class="text-lg font-bold text-blue-900">Valuation 1: Excess Return Model (Preferred)</h2>
+            <p class="text-sm text-blue-700 mt-1">Projects sustainable ROE vs Cost of Equity</p>
+          </div>
+          <div class="p-6">
+             <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-xs text-right">
+                <thead>
+                  <tr class="text-gray-400 border-b border-gray-200">
+                    <th class="text-left py-2">Forecast Year</th>
+                    <th class="py-2 px-2">Beg BVPS</th>
+                    <th class="py-2 px-2">Proj ROE</th>
+                    <th class="py-2 px-2">EPS</th>
+                    <th class="py-2 px-2">Cap. Charge</th>
+                    <th class="py-2 px-2">Excess Ret.</th>
+                    <th class="py-2 px-2">PV Excess</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono text-gray-700">
+                  @for (p of val.projections; track p.year) {
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                      <td class="text-left py-2 font-bold">{{ p.year }}F</td>
+                      <td class="py-2 px-2">{{ (p.bookValueBeg / (market()?.sharesOutstanding || 1) * 1000000) | number:'1.0-0' }}</td>
+                      <td class="py-2 px-2 text-blue-600">{{ p.roe | percent:'1.1-1' }}</td>
+                      <td class="py-2 px-2">{{ (p.netIncome / (market()?.sharesOutstanding || 1) * 1000000) | number:'1.0-0' }}</td>
+                      <td class="py-2 px-2 text-red-400">({{ (p.capitalCharge / (market()?.sharesOutstanding || 1) * 1000000) | number:'1.0-0' }})</td>
+                      <td class="py-2 px-2 font-bold">{{ (p.excessReturn / (market()?.sharesOutstanding || 1) * 1000000) | number:'1.0-0' }}</td>
+                      <td class="py-2 px-2 text-gray-400">{{ (p.pvExcessReturn / (market()?.sharesOutstanding || 1) * 1000000) | number:'1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+             </div>
+             <div class="mt-6 pt-4 border-t border-gray-100 flex justify-between items-center">
+                <div class="text-sm text-gray-500">
+                  Assumes Terminal Growth: <span class="font-bold">2.0%</span>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-gray-400">Implied Value</div>
+                  <div class="text-2xl font-bold text-gray-900">IDR {{ val.impliedSharePriceER | number:'1.0-0' }}</div>
+                </div>
+             </div>
+          </div>
+        </section>
+
+        <!-- Relative Valuation -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+          <div class="p-6 border-b border-gray-100 bg-purple-50/50">
+            <h2 class="text-lg font-bold text-purple-900">Valuation 2: Relative (Peers)</h2>
+            <p class="text-sm text-purple-700 mt-1">Comparables vs BBCA, BBRI, BBNI</p>
+          </div>
+          <div class="p-6 flex-1">
+             <table class="w-full text-sm">
+               <thead>
+                 <tr class="text-left text-gray-500 border-b border-gray-200">
+                   <th class="pb-2">Ticker</th>
+                   <th class="pb-2 text-right">Price</th>
+                   <th class="pb-2 text-right">PBV (x)</th>
+                   <th class="pb-2 text-right">ROE</th>
+                 </tr>
+               </thead>
+               <tbody class="divide-y divide-gray-100">
+                 @for (peer of peers(); track peer.ticker) {
+                   <tr>
+                     <td class="py-3 font-bold text-gray-900">{{ peer.ticker }}</td>
+                     <td class="py-3 text-right font-mono">{{ peer.price | number }}</td>
+                     <td class="py-3 text-right font-mono bg-purple-50 font-bold">{{ peer.pbv | number:'1.2-2' }}</td>
+                     <td class="py-3 text-right font-mono">{{ peer.roe | percent:'1.1-2' }}</td>
+                   </tr>
+                 }
+               </tbody>
+               <tfoot>
+                 <tr class="bg-gray-50">
+                   <td class="py-3 font-bold text-purple-800">Average Peers</td>
+                   <td class="py-3 text-right"></td>
+                   <td class="py-3 text-right font-bold text-purple-800">{{ (peers()[0].pbv + peers()[1].pbv + peers()[2].pbv)/3 | number:'1.2-2' }}</td>
+                   <td class="py-3 text-right"></td>
+                 </tr>
+               </tfoot>
+             </table>
+
+             <div class="mt-8 pt-4 border-t border-gray-100">
+               <div class="flex justify-between items-end">
+                 <div class="text-sm text-gray-500 max-w-[200px]">
+                   Applying Peer Avg PBV to BMRI Book Value Per Share
+                 </div>
+                 <div class="text-right">
+                    <div class="text-xs text-gray-400">Implied Relative Price</div>
+                    <div class="text-2xl font-bold text-gray-900">IDR {{ val.impliedSharePriceRelative | number:'1.0-0' }}</div>
+                    <div class="text-xs" 
+                         [class.text-green-600]="val.upsideRelative > 0" 
+                         [class.text-red-500]="val.upsideRelative < 0">
+                      {{ val.upsideRelative | percent:'1.1-1' }} vs Current
+                    </div>
+                 </div>
+               </div>
+             </div>
+          </div>
+        </section>
+
+      </div>
+
+    } @else {
+      <div class="flex items-center justify-center h-64 bg-white rounded-xl shadow-sm">
+        <div class="text-center">
+          <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p class="text-gray-500">Crunching Numbers...</p>
+        </div>
+      </div>
+    }
+
+    <footer class="border-t border-gray-200 pt-8 text-center text-gray-400 text-xs">
+      <p>&copy; 2024 Investment Bank Equity Research. All estimates are hypothetical based on provided CSV data.</p>
+      <p class="mt-1">Disclaimer: This tool is for educational purposes only. Not financial advice.</p>
+    </footer>
+  </main>
+</div>
